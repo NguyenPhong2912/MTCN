@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Air Quality HCM | Clean Air Staircase</title>
+  <meta name="description" content="Website chủ đề ô nhiễm không khí với video nền local, logo 3D, dữ liệu AQI live từ AQICN, video và event cộng đồng." />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            deep: '#053A43',
+            leaf: '#49D17D',
+            mint: '#CFFCE3',
+            aqua: '#67E8F9',
+            ocean: '#1EA7D8',
+            skysoft: '#EAFBFF',
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+
+<body class="site-body {{ 'is-live-data' if current_aqi.is_live else 'is-fallback-data' }} font-sans text-deep antialiased">
+  <video id="backgroundVideo" class="background-video" autoplay muted loop playsinline preload="auto">
+    <source src="{{ url_for('static', filename='assets/hero-bg.mp4') }}" type="video/mp4" />
+  </video>
+  <div class="video-wash" aria-hidden="true"></div>
+  <canvas id="site3d-canvas" class="site3d-canvas" aria-hidden="true"></canvas>
+
+  <div class="stair-progress" aria-hidden="true">
+    <span></span>
+    <i id="stair-runner"></i>
+  </div>
+
+  <header id="header" class="site-header">
+    <div class="header-shell">
+      <a href="#hero" class="brand-lockup" aria-label="Air Quality HCM">
+        <span class="brand-mark">
+          <img src="{{ url_for('static', filename='assets/logo-3d.png') }}" alt="Air Quality HCM logo" />
+        </span>
+        <span class="brand-copy">
+          <strong>Air Quality HCM</strong>
+          <small>Clean air map</small>
+        </span>
+      </a>
+
+      <nav class="desktop-nav" aria-label="Điều hướng chính">
+        {% for item in nav_items %}
+        <a href="{{ item.href }}" class="nav-link">{{ item.name }}</a>
+        {% endfor %}
+      </nav>
+
+      <div class="header-actions">
+        <a href="#events" class="header-cta">
+          <i data-lucide="calendar-days" class="h-4 w-4"></i>
+          Event
+        </a>
+        <button id="mobile-menu-btn" class="mobile-trigger" type="button" aria-label="Mở menu">
+          <i data-lucide="menu" class="h-5 w-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-menu" class="mobile-menu">
+      {% for item in nav_items %}
+      <a href="{{ item.href }}" class="mobile-nav-link">{{ item.name }}</a>
+      {% endfor %}
+    </div>
+  </header>
+
+  <main class="staircase-page">
+    <section id="hero" class="floor-panel hero-floor is-active" data-floor="00">
+      <div class="floor-shell hero-shell">
+        <div class="hero-copy reveal-3d">
+          <p class="floor-eyebrow"><span>Tầng 00</span> {{ current_aqi.source }}</p>
+          <h1>Không khí hôm nay rõ ràng hơn.</h1>
+          <p class="hero-subtitle">
+            Theo dõi AQI live từ AQICN, nguồn ô nhiễm, video ngắn và lịch hoạt động cộng đồng trong một hành trình trực quan từ trên xuống dưới.
+          </p>
+          <div class="live-source">
+            <i data-lucide="radio-tower" class="h-4 w-4"></i>
+            <span>{{ current_aqi.station }}</span>
+          </div>
+          <div class="hero-actions">
+            <a href="#metrics" class="btn-solid">
+              <i data-lucide="activity" class="h-5 w-5"></i>
+              Xem chỉ số
+            </a>
+            <a href="#video" class="btn-glass">
+              <i data-lucide="play-circle" class="h-5 w-5"></i>
+              Video mới
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-brand-stage reveal-3d">
+          <span class="depth-blade blade-a"></span>
+          <span class="depth-blade blade-b"></span>
+          <span class="depth-blade blade-c"></span>
+          <span class="scan-ring ring-fast"></span>
+          <span class="scan-ring ring-slow"></span>
+          <div class="logo-orbit">
+            <img src="{{ url_for('static', filename='assets/logo-3d.png') }}" alt="Logo 3D Air Quality HCM" />
+            <span class="orbit orbit-a"></span>
+            <span class="orbit orbit-b"></span>
+            <span class="orbit orbit-c"></span>
+          </div>
+
+          <aside class="aqi-card" aria-label="{{ current_aqi.aqi_label }}">
+            <div>
+              <span>{{ current_aqi.aqi_label }}</span>
+              <strong>{{ current_aqi.aqi }}</strong>
+              <small>{{ current_aqi.updated_at }}</small>
+            </div>
+            <div class="aqi-status-stack">
+              <p>{{ current_aqi.status }}</p>
+              <em>{{ current_aqi.source }}</em>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="hero-stats reveal-3d">
+        {% for stat in summary_stats %}
+        <article class="stat-chip">
+          <strong>{{ stat.value }}</strong>
+          <span>{{ stat.label }}</span>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="metrics" class="floor-panel floor-one" data-floor="01">
+      <div class="floor-shell metrics-shell">
+        <aside class="floor-label metrics-title reveal-3d">
+          <span>Tầng 01</span>
+          <h2>Dashboard AQI</h2>
+          <p>Chỉ số chính, biểu đồ 24 giờ và trạng thái các trạm được đặt thành một mặt sàn dữ liệu.</p>
+        </aside>
+
+        <div class="metric-strip">
+          {% for sensor in sensors %}
+          <article class="metric-card accent-{{ sensor.accent }} tilt-card reveal-3d">
+            <div class="metric-top">
+              <i data-lucide="{{ sensor.icon }}" class="h-5 w-5"></i>
+              <span>{{ sensor.trend }}</span>
+            </div>
+            <h3>{{ sensor.name }}</h3>
+            <p>{{ sensor.description }}</p>
+            <div class="metric-value">
+              <strong>{{ sensor.value }}</strong>
+              <small>{{ sensor.unit }}</small>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+
+        <article class="chart-panel tilt-card reveal-3d">
+          <div class="panel-head">
+            <div>
+              <span>{{ chart_data.source_label }}</span>
+              <h3>Luồng dự báo PM2.5, PM10 và AQI</h3>
+            </div>
+            <div class="chart-legend">
+              <span><i class="legend-dot pm25"></i>PM2.5</span>
+              <span><i class="legend-dot pm10"></i>PM10</span>
+              <span><i class="legend-dot aqi"></i>AQI</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="airQualityChart"></canvas>
+          </div>
+        </article>
+
+        <aside class="station-panel reveal-3d">
+          <div class="panel-head compact">
+            <span>{{ api_meta.provider }}</span>
+            <h3>Tín hiệu trạm/API</h3>
+          </div>
+          {% for station in stations %}
+          <article class="station-row">
+            <div>
+              <strong>{{ station.name }}</strong>
+              <span>{{ station.signal }}</span>
+            </div>
+            <p>{{ station.aqi if station.status == 'Thời tiết' else 'AQI ' ~ station.aqi }}</p>
+          </article>
+          {% endfor %}
+        </aside>
+      </div>
+    </section>
+
+    <section id="sources" class="floor-panel floor-two" data-floor="02">
+      <div class="floor-shell source-shell">
+        <div class="floor-content source-stairs">
+          {% for source in pollution_sources %}
+          <article class="source-step tilt-card reveal-3d">
+            <div class="source-icon">
+              <i data-lucide="{{ source.icon }}" class="h-6 w-6"></i>
+            </div>
+            <div>
+              <span>{{ source.tag }}</span>
+              <h3>{{ source.title }}</h3>
+              <p>{{ source.desc }}</p>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+
+        <aside class="floor-label source-title reveal-3d">
+          <span>Tầng 02</span>
+          <h2>Nguồn ô nhiễm</h2>
+          <p>Các nhóm phát thải được xếp chồng thành từng lớp, giúp nhìn nhanh mức liên quan của từng nguồn.</p>
+        </aside>
+      </div>
+
+      <div class="health-rail reveal-3d">
+        {% for impact in health_impacts %}
+        <article>
+          <span>{{ impact.level }}</span>
+          <strong>{{ impact.title }}</strong>
+          <p>{{ impact.desc }}</p>
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section id="updates" class="floor-panel floor-three" data-floor="03">
+      <div class="floor-shell media-shell">
+        <div class="floor-label wide media-title reveal-3d">
+          <span>Tầng 03</span>
+          <h2>Video, event và bản tin</h2>
+          <p>Nội dung cập nhật được chia theo nhịp truyền thông: xem nhanh, đọc nhanh và tham gia hoạt động.</p>
+        </div>
+
+        <div class="filter-tabs reveal-3d" aria-label="Lọc cập nhật">
+          <button class="filter-btn is-active" data-filter="all" type="button">Tất cả</button>
+          <button class="filter-btn" data-filter="video" type="button">Video</button>
+          <button class="filter-btn" data-filter="event" type="button">Event</button>
+          <button class="filter-btn" data-filter="insight" type="button">Bản tin</button>
+        </div>
+
+        <div class="media-floor">
+          <article id="video" class="media-feature tilt-card reveal-3d" data-category="{{ featured_update.type }}">
+            <img src="{{ featured_update.image }}" alt="{{ featured_update.title }}" />
+            <div class="media-copy">
+              <span><i data-lucide="{{ featured_update.icon }}" class="h-4 w-4"></i>{{ featured_update.label }} • {{ featured_update.meta }}</span>
+              <h3>{{ featured_update.title }}</h3>
+              <p>{{ featured_update.summary }}</p>
+            </div>
+          </article>
+
+          <div class="media-stack">
+            {% for item in updates %}
+            {% if not item.featured %}
+            <article class="media-card tilt-card reveal-3d" data-category="{{ item.type }}">
+              <img src="{{ item.image }}" alt="{{ item.title }}" />
+              <div>
+                <span><i data-lucide="{{ item.icon }}" class="h-4 w-4"></i>{{ item.label }} / {{ item.meta }}</span>
+                <h3>{{ item.title }}</h3>
+                <p>{{ item.summary }}</p>
+              </div>
+            </article>
+            {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="events" class="floor-panel floor-four" data-floor="04">
+      <div class="floor-shell event-shell">
+        <aside class="floor-label event-title reveal-3d">
+          <span>Tầng 04</span>
+          <h2>Lịch hoạt động</h2>
+          <p>Timeline cộng đồng đi cùng quy trình đo, phân tích và cảnh báo chất lượng không khí.</p>
+        </aside>
+
+        <div class="event-floor">
+          <div class="event-timeline reveal-3d">
+            {% for event in events %}
+            <article class="tilt-card">
+              <div class="date-pill">
+                <strong>{{ event.date }}</strong>
+                <span>{{ event.time }}</span>
+              </div>
+              <div>
+                <h3>{{ event.title }}</h3>
+                <p>{{ event.location }}</p>
+              </div>
+              <i data-lucide="arrow-up-right" class="h-5 w-5"></i>
+            </article>
+            {% endfor %}
+          </div>
+
+          <div class="process-row reveal-3d">
+            {% for step in monitoring_steps %}
+            <article>
+              <span>{{ step.step }}</span>
+              <strong>{{ step.title }}</strong>
+              <p>{{ step.desc }}</p>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="solutions" class="floor-panel floor-five" data-floor="05">
+      <div class="floor-shell solution-shell">
+        <div class="floor-label wide reveal-3d">
+          <span>Tầng 05</span>
+          <h2>Giải pháp xanh</h2>
+          <p>Các hành động giảm phát thải được sắp theo nhóm để dễ trình bày và mở rộng thành nội dung dự án.</p>
+        </div>
+
+        <div class="solution-studio">
+          <article class="solution-hero-card tilt-card reveal-3d">
+            <img src="{{ solutions[0].image }}" alt="{{ solutions[0].title }}" loading="lazy" />
+            <div class="solution-hero-copy">
+              <span><i data-lucide="{{ solutions[0].icon }}" class="h-4 w-4"></i>{{ solutions[0].tag }}</span>
+              <h3>{{ solutions[0].title }}</h3>
+              <p>{{ solutions[0].desc }}</p>
+              <em>{{ solutions[0].impact }}</em>
+            </div>
+          </article>
+
+          <div class="solution-list">
+            {% for sol in solutions[1:] %}
+            <article class="solution-row tilt-card reveal-3d">
+              <img src="{{ sol.image }}" alt="{{ sol.title }}" loading="lazy" />
+              <div class="solution-row-copy">
+                <span>{{ sol.tag }}</span>
+                <h3>{{ sol.title }}</h3>
+                <p>{{ sol.desc }}</p>
+              </div>
+              <div class="solution-impact">
+                <i data-lucide="{{ sol.icon }}" class="h-5 w-5"></i>
+                <strong>{{ sol.impact }}</strong>
+              </div>
+            </article>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="solution-gallery reveal-3d">
+          {% for sol in solutions %}
+          <figure>
+            <img src="{{ sol.image }}" alt="{{ sol.title }}" loading="lazy" />
+            <figcaption>{{ sol.title }}</figcaption>
+          </figure>
+          {% endfor %}
+        </div>
+
+        <div class="aqi-scale reveal-3d">
+          {% for level in aqi_levels %}
+          <article class="scale-card scale-{{ level.color }}">
+            <strong>{{ level.range }}</strong>
+            <span>{{ level.label }}</span>
+            <p>{{ level.advice }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="floor-panel floor-six" data-floor="06">
+      <div class="floor-shell contact-shell">
+        <aside class="floor-label contact-title reveal-3d">
+          <span>Tầng 06</span>
+          <h2>Kết nối nhóm dự án</h2>
+          <p>Gửi góp ý cho phần dữ liệu, hình ảnh, video hoặc nội dung thuyết trình về chất lượng không khí.</p>
+        </aside>
+
+        <div class="contact-area">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+              <div class="success-message">{{ message }}</div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <form action="/contact" method="POST" class="contact-form tilt-card reveal-3d">
+            <div class="form-grid">
+              <label>
+                <span>Họ tên</span>
+                <input type="text" name="name" required placeholder="Tên của bạn" />
+              </label>
+              <label>
+                <span>Email</span>
+                <input type="email" name="email" required placeholder="you@example.com" />
+              </label>
+            </div>
+            <label>
+              <span>Nội dung</span>
+              <textarea name="message" rows="5" required placeholder="Bạn muốn bổ sung điều gì?"></textarea>
+            </label>
+            <button type="submit">
+              <i data-lucide="send" class="h-5 w-5"></i>
+              Gửi góp ý
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a href="#hero" class="brand-lockup">
+      <span class="brand-mark">
+        <img src="{{ url_for('static', filename='assets/logo-3d.png') }}" alt="Air Quality HCM logo" />
+      </span>
+      <span class="brand-copy">
+        <strong>Air Quality HCM</strong>
+        <small>AQI • Video • Event</small>
+      </span>
+    </a>
+    <p>Dữ liệu AQI lấy server-side từ AQICN khi khả dụng, tự fallback nếu trạm chưa công bố chỉ số.</p>
+  </footer>
+
+  <script>
+    const menuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const header = document.getElementById('header');
+    const backgroundVideo = document.getElementById('backgroundVideo');
+
+    if (menuBtn && mobileMenu) {
+      menuBtn.addEventListener('click', () => mobileMenu.classList.toggle('open'));
+      document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+        link.addEventListener('click', () => mobileMenu.classList.remove('open'));
+      });
+    }
+
+    if (backgroundVideo) {
+      backgroundVideo.muted = true;
+      backgroundVideo.playsInline = true;
+      backgroundVideo.addEventListener('canplay', () => {
+        document.body.classList.add('video-ready');
+      }, { once: true });
+      backgroundVideo.load();
+      backgroundVideo.play().catch(() => {
+        document.body.classList.add('video-fallback');
+      });
+    }
+
+    function updateHeader() {
+      header?.classList.toggle('is-scrolled', window.scrollY > 30);
+    }
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    updateHeader();
+
+    const chartData = {{ chart_data | tojson }};
+    const chartCanvas = document.getElementById('airQualityChart');
+    if (chartCanvas && window.Chart) {
+      const ctx = chartCanvas.getContext('2d');
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: chartData.labels,
+          datasets: [
+            {
+              label: 'PM2.5',
+              data: chartData.pm25,
+              borderColor: '#17a865',
+              backgroundColor: 'rgba(23, 168, 101, 0.14)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.42,
+              pointRadius: 0,
+            },
+            {
+              label: 'PM10',
+              data: chartData.pm10,
+              borderColor: '#167fa7',
+              backgroundColor: 'rgba(22, 127, 167, 0.14)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.42,
+              pointRadius: 0,
+            },
+            {
+              label: 'AQI',
+              data: chartData.aqi,
+              borderColor: '#042f35',
+              backgroundColor: 'rgba(4, 47, 53, 0.08)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.42,
+              pointRadius: 0,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(3, 37, 43, 0.96)',
+              borderColor: 'rgba(255,255,255,0.24)',
+              borderWidth: 1,
+              padding: 12,
+              cornerRadius: 14,
+              titleFont: { family: 'Inter', size: 13, weight: '800' },
+              bodyFont: { family: 'Inter', size: 12 },
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: '#4f7e88', font: { family: 'Inter', size: 11 } }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: 'rgba(4, 47, 53, 0.1)' },
+              ticks: { color: '#4f7e88', font: { family: 'Inter', size: 11 } }
+            }
+          }
+        }
+      });
+    }
+
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const updateCards = document.querySelectorAll('[data-category]');
+    filterButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const filter = button.dataset.filter;
+        filterButtons.forEach((item) => item.classList.remove('is-active'));
+        button.classList.add('is-active');
+        updateCards.forEach((card) => {
+          const show = filter === 'all' || card.dataset.category === filter;
+          card.classList.toggle('is-hidden', !show);
+        });
+      });
+    });
+
+    function initReveal3D() {
+      const revealItems = document.querySelectorAll('.reveal-3d, .floor-panel');
+      if (!('IntersectionObserver' in window)) {
+        revealItems.forEach((item) => item.classList.add('is-visible'));
+        return;
+      }
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      }, { threshold: 0.16, rootMargin: '0px 0px -90px 0px' });
+
+      revealItems.forEach((item, index) => {
+        item.style.transitionDelay = `${Math.min(index % 5, 4) * 55}ms`;
+        observer.observe(item);
+      });
+    }
+
+    const scrollState = { progress: 0, active: 0 };
+
+    function initStairScroll() {
+      const floors = Array.from(document.querySelectorAll('.floor-panel'));
+      const runner = document.getElementById('stair-runner');
+      const navLinks = Array.from(document.querySelectorAll('.nav-link, .mobile-nav-link'));
+
+      function update() {
+        const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+        const progress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
+        let activeIndex = 0;
+
+        floors.forEach((floor, index) => {
+          const rect = floor.getBoundingClientRect();
+          const active = rect.top <= window.innerHeight * 0.48 && rect.bottom >= window.innerHeight * 0.36;
+          const localProgress = Math.min(Math.max((window.innerHeight * 0.55 - rect.top) / Math.max(rect.height, 1), 0), 1);
+          const shift = localProgress - 0.5;
+          floor.style.setProperty('--floor-depth', localProgress.toFixed(3));
+          floor.style.setProperty('--floor-shift', shift.toFixed(3));
+          floor.style.setProperty('--floor-y', `${(-shift * 12).toFixed(2)}px`);
+          floor.style.setProperty('--floor-tilt', `${(shift * 1.35).toFixed(2)}deg`);
+          floor.style.setProperty('--floor-number-y', `${(-10 - shift * 18).toFixed(2)}px`);
+          floor.classList.toggle('is-active', active);
+          if (active) activeIndex = index;
+        });
+
+        scrollState.progress = progress;
+        scrollState.active = activeIndex;
+        document.documentElement.style.setProperty('--scroll-progress', progress.toFixed(3));
+        document.documentElement.style.setProperty('--active-floor', String(activeIndex));
+
+        if (runner) {
+          const y = 9 + progress * 82;
+          const drift = Math.sin(progress * Math.PI * 5) * 8;
+          runner.style.top = `${y}%`;
+          runner.style.transform = `translate3d(${drift}px, -50%, 0) rotateX(58deg) rotateZ(${progress * 38}deg)`;
+        }
+
+        navLinks.forEach((link) => {
+          const href = link.getAttribute('href');
+          const target = href ? document.querySelector(href) : null;
+          link.classList.toggle('is-active', target === floors[activeIndex] || (target && floors[activeIndex]?.contains(target)));
+        });
+      }
+
+      update();
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+    }
+
+    function initTiltCards() {
+      const cards = document.querySelectorAll('.tilt-card');
+      cards.forEach((card) => {
+        card.addEventListener('mousemove', (event) => {
+          const rect = card.getBoundingClientRect();
+          const x = (event.clientX - rect.left) / rect.width - 0.5;
+          const y = (event.clientY - rect.top) / rect.height - 0.5;
+          const rotateX = (-y * 7).toFixed(2);
+          const rotateY = (x * 9).toFixed(2);
+          card.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) translateY(-5px) translateZ(22px)`;
+        });
+        card.addEventListener('mouseleave', () => {
+          card.style.transform = '';
+        });
+      });
+    }
+
+    function initStairScene() {
+      const canvas = document.getElementById('site3d-canvas');
+      if (!canvas || !window.THREE) return;
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0, 13);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const stairGroup = new THREE.Group();
+      scene.add(stairGroup);
+
+      const stepMaterials = [
+        new THREE.MeshBasicMaterial({ color: 0x36c978, transparent: true, opacity: 0.18 }),
+        new THREE.MeshBasicMaterial({ color: 0x167fa7, transparent: true, opacity: 0.15 }),
+      ];
+      const stepMeshes = [];
+
+      for (let i = 0; i < 9; i += 1) {
+        const material = stepMaterials[i % 2].clone();
+        const step = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 1.15), material);
+        step.position.set((i % 2 === 0 ? -1.25 : 1.05), 4.7 - i * 1.12, -i * 0.34);
+        step.rotation.z = i % 2 === 0 ? -0.04 : 0.04;
+        step.rotation.x = -0.16;
+        stairGroup.add(step);
+        stepMeshes.push(step);
+      }
+
+      const ribbonGroup = new THREE.Group();
+      scene.add(ribbonGroup);
+      const ribbonColors = [0x58d98d, 0x4fcfe0, 0xe6fff4];
+      for (let i = 0; i < 5; i += 1) {
+        const points = [];
+        for (let j = 0; j < 110; j += 1) {
+          const t = j / 109;
+          points.push(new THREE.Vector3(
+            Math.sin(t * Math.PI * 2.4 + i) * (1.25 + i * 0.12),
+            4.5 - t * 8.6,
+            Math.cos(t * Math.PI * 2 + i) * 0.8 - 1.5
+          ));
+        }
+        const curve = new THREE.CatmullRomCurve3(points);
+        const geometry = new THREE.TubeGeometry(curve, 120, 0.012 + i * 0.003, 8, false);
+        const material = new THREE.MeshBasicMaterial({
+          color: ribbonColors[i % ribbonColors.length],
+          transparent: true,
+          opacity: 0.5,
+        });
+        ribbonGroup.add(new THREE.Mesh(geometry, material));
+      }
+
+      const runner = new THREE.Group();
+      scene.add(runner);
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0x4fcfe0, transparent: true, opacity: 0.88 })
+      );
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.66, 0.018, 12, 96),
+        new THREE.MeshBasicMaterial({ color: 0x36c978, transparent: true, opacity: 0.74 })
+      );
+      const ringTwo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.92, 0.012, 12, 96),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.54 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ringTwo.rotation.y = Math.PI / 2;
+      runner.add(sphere, ring, ringTwo);
+      const floorColors = [0x4fcfe0, 0x36c978, 0x167fa7, 0x58d98d, 0xe6fff4, 0x17a865, 0x4fcfe0];
+
+      const particleGeometry = new THREE.BufferGeometry();
+      const particleCount = 420;
+      const positions = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i += 1) {
+        positions[i * 3] = (Math.random() - 0.5) * 16;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 12;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 9;
+      }
+      particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const particles = new THREE.Points(
+        particleGeometry,
+        new THREE.PointsMaterial({ color: 0x4fcfe0, size: 0.038, transparent: true, opacity: 0.52 })
+      );
+      scene.add(particles);
+
+      function resize() {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      }
+      window.addEventListener('resize', resize);
+
+      function animate(time) {
+        const tick = time * 0.001;
+        const p = scrollState.progress;
+        const targetY = 4.6 - p * 8.7;
+        const targetX = Math.sin(p * Math.PI * 5) * 1.8;
+        const targetZ = -0.7 - p * 2.4;
+
+        runner.position.x = THREE.MathUtils.lerp(runner.position.x, targetX, 0.075);
+        runner.position.y = THREE.MathUtils.lerp(runner.position.y, targetY, 0.075);
+        runner.position.z = THREE.MathUtils.lerp(runner.position.z, targetZ, 0.075);
+        runner.rotation.y = tick * 0.7 + p * Math.PI * 2;
+        runner.rotation.z = Math.sin(tick + p * 4) * 0.3;
+        const pulse = 1 + Math.sin(tick * 2.1 + scrollState.active) * 0.06;
+        runner.scale.setScalar(pulse);
+        sphere.material.color.lerp(new THREE.Color(floorColors[scrollState.active % floorColors.length]), 0.035);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, (scrollState.active - 3) * 0.18, 0.035);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, Math.sin(scrollState.active) * 0.12, 0.035);
+
+        stairGroup.rotation.y = THREE.MathUtils.lerp(stairGroup.rotation.y, -0.22 + p * 0.44, 0.04);
+        stairGroup.position.y = THREE.MathUtils.lerp(stairGroup.position.y, p * 0.9 - 0.4, 0.04);
+        stepMeshes.forEach((step, index) => {
+          const distance = Math.abs(index - scrollState.active);
+          const targetOpacity = distance < 1 ? 0.42 : Math.max(0.11, 0.2 - distance * 0.018);
+          step.material.opacity = THREE.MathUtils.lerp(step.material.opacity, targetOpacity, 0.08);
+          step.position.z = THREE.MathUtils.lerp(step.position.z, -index * 0.34 + (distance < 1 ? 0.18 : 0), 0.08);
+        });
+        ribbonGroup.rotation.y = Math.sin(tick * 0.28) * 0.18 + p * 0.35;
+        ribbonGroup.position.x = Math.sin(tick * 0.2) * 0.26;
+        particles.rotation.y = tick * 0.028;
+        particles.position.y = Math.sin(tick * 0.18) * 0.26;
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+
+      animate(0);
+    }
+
+    initReveal3D();
+    initStairScroll();
+    initTiltCards();
+    initStairScene();
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
